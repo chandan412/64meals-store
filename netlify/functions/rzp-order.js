@@ -15,11 +15,13 @@ exports.handler = async (event) => {
   return new Promise((res) => {
     const rq = https.request({ hostname: "api.razorpay.com", path: "/v1/orders", method: "POST", headers: { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(payload), Authorization: "Basic " + Buffer.from(id + ":" + sec).toString("base64") } }, (r) => {
       let d = ""; r.on("data", (c) => (d += c)); r.on("end", () => {
-        try { const o = JSON.parse(d); if (r.statusCode === 200 && o.id) res(j(200, { id: o.id, amount: o.amount, key_id: id })); else res(j(502, { error: "razorpay_refused", detail: (o.error && o.error.description) || String(r.statusCode) })); } catch { res(j(502, { error: "razorpay_refused" })); }
+        try { const o = JSON.parse(d); if (r.statusCode === 200 && o.id) res(j(200, { id: o.id, amount: o.amount, key_id: id })); else res(j(502, { error: "razorpay_refused" })); } catch { res(j(502, { error: "razorpay_refused" })); }
       });
     });
     rq.on("error", () => res(j(502, { error: "razorpay_unreachable" })));
     rq.write(payload); rq.end();
   });
 };
+
+
 
