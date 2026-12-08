@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>64meals Admin</title>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; background: #f6f7fb; margin: 0; display: flex; justify-content: center; padding: 40px 16px; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 24px; max-width: 420px; width: 100%; }
+  h1 { font-size: 18px; margin: 0 0 4px; color: #0f172a; }
+  .sub { font-size: 12.5px; color: #64748b; margin-bottom: 18px; }
+  input[type=password] { width: 100%; box-sizing: border-box; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 12px; font-size: 14px; margin-bottom: 10px; }
+  button { background: #4f46e5; color: #fff; border: none; border-radius: 10px; padding: 10px 18px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  button.off { background: #fff; color: #b91c1c; border: 1px solid #b91c1c; }
+  button:disabled { opacity: .5; }
+  #state { font-size: 14px; font-weight: 700; margin: 14px 0; }
+  .on { color: #047857; } .off-t { color: #b45309; }
+  #msg { font-size: 12.5px; color: #64748b; margin-top: 10px; min-height: 16px; }
+  .note { font-size: 11.5px; color: #94a3b8; margin-top: 16px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>64meals Admin</h1>
+  <div class="sub">InstantBot SaaS PayU checkout ka switch. Sirf InstantBot subscriptions ke liye - is site ke payments se iska koi lena dena nahi.</div>
+  <div id="gate">
+    <input type="password" id="pw" placeholder="Admin password" autocomplete="current-password">
+    <button onclick="login()">Kholo</button>
+  </div>
+  <div id="panel" style="display:none">
+    <div id="state">...</div>
+    <button id="toggle" onclick="flip()">...</button>
+    <div id="msg"></div>
+  </div>
+  <div class="note">ON karne se instantbot.in ke Billing tab me "1 month - PayU" ka button dikhne lagega. Atul (PayU) ke confirmation ke baad hi ON karna hai.</div>
+</div>
+<script>
+let key = sessionStorage.getItem("adm_key") || "";
+const $ = (id) => document.getElementById(id);
+async function call(method, body) {
+  const r = await fetch("/.netlify/functions/instantbot-payu-flag", {
+    method, headers: { "X-Admin-Key": key, "Content-Type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 403) throw new Error("wrong-key");
+  if (!r.ok) throw new Error(d.error || ("http-" + r.status));
+  return d;
+}
+function render(d) {
+  $("state").textContent = d.on ? "PayU checkout: ON" : "PayU checkout: OFF";
+  $("state").className = d.on ? "on" : "off-t";
+  $("toggle").textContent = d.on ? "OFF karo" : "ON karo";
+  $("toggle").className = d.on ? "off" : "";
+  if (!d.configured) $("msg").textContent = "Dhyan: InstantBot server par PayU key/salt abhi set nahi hain.";
+}
+async function refresh() {
+  $("msg").textContent = "";
+  try { render(await call("GET")); }
+  catch (e) { $("msg").textContent = e.message === "wrong-key" ? "Password galat hai." : "Server se jawab nahi aaya - thodi der baad try karein."; if (e.message === "wrong-key") { sessionStorage.removeItem("adm_key"); $("panel").style.display = "none"; $("gate").style.display = ""; } }
+}
+async function login() {
+  key = $("pw").value.trim();
+  if (!key) return;
+  sessionStorage.setItem("adm_key", key);
+  $("gate").style.display = "none"; $("panel").style.display = "";
+  await refresh();
+}
+async function flip() {
+  $("toggle").disabled = true;
+  try {
+    const cur = await call("GET");
+    render(await call("POST", { on: !cur.on }));
+    $("msg").textContent = !cur.on ? "ON ho gaya." : "OFF ho gaya.";
+  } catch (e) { $("msg").textContent = "Change nahi hua - dobara try karein."; }
+  finally { $("toggle").disabled = false; }
+}
+if (key) { $("gate").style.display = "none"; $("panel").style.display = ""; refresh(); }
+</script>
+</body>
+</html>
