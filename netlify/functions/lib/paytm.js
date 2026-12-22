@@ -7,7 +7,7 @@ const crypto = require("crypto");
 
 const IV = "@@@@&&&&####$$$$";
 const isProd = () => (process.env.PAYTM_ENV || "staging") === "production";
-const HOST = () => (isProd() ? "https://securegw.paytm.in" : "https://securegw-stage.paytm.in");
+const HOST = () => (isProd() ? "https://secure.paytmpayments.com" : "https://securestage.paytmpayments.com");
 
 const creds = () => {
   const mid = process.env.PAYTM_MID;
@@ -66,13 +66,16 @@ const verifySignature = (params, key, checksum) => {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 };
 
-// Signed POST to a Paytm JSON API. Signature is over the exact body string sent.
+// Signed POST to a Paytm JSON API. Paytm's current contract is the envelope
+// {"body": {...}, "head": {"signature": <checksum of the body JSON string>}};
+// the signature must cover the exact bytes of the body, so sign then embed.
 const api = async (path, bodyObj, key) => {
-  const body = JSON.stringify(bodyObj);
+  const bodyStr = JSON.stringify(bodyObj);
+  const payload = JSON.stringify({ body: bodyObj, head: { signature: generateSignature(bodyStr, key) } });
   const r = await fetch(HOST() + path, {
     method: "POST",
-    headers: { "Content-Type": "application/json", signature: generateSignature(body, key) },
-    body
+    headers: { "Content-Type": "application/json" },
+    body: payload
   });
   const d = await r.json().catch(() => ({}));
   return { http: r.status, data: d };

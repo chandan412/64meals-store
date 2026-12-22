@@ -31,11 +31,12 @@ const items = [{ name: "Bikaneri Bhujia", qty: 2 }]; // 199*2 = 398 -> +60 shipp
   assert.strictEqual(r.statusCode, 200);
   assert.strictEqual(b.txnToken, "TKN123");
   assert.strictEqual(b.amount, 45800, "amount must be recomputed server-side in paise");
-  assert.ok(b.script.startsWith("https://securegw-stage.paytm.in/merchantpgpui/checkoutjs/merchants/"));
+  assert.ok(b.script.startsWith("https://securestage.paytmpayments.com/merchantpgpui/checkoutjs/merchants/"));
   const call = calls.pop();
   assert.ok(call.url.includes("/theia/api/v1/initiateTransaction?mid=DUMMY00000000000000&orderId=64MTEST1"), call.url);
-  assert.ok(call.opts.headers.signature, "request must be signed");
-  const sentBody = JSON.parse(call.opts.body).body;
+  const sentPayload = JSON.parse(call.opts.body);
+  assert.ok(sentPayload.head && sentPayload.head.signature, "request body must carry the signature in head");
+  const sentBody = sentPayload.body;
   assert.strictEqual(sentBody.txnAmount.value, "458.00");
   assert.strictEqual(sentBody.websiteName, "WEBSTAGING");
 

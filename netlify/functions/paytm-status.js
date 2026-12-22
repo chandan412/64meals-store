@@ -9,7 +9,7 @@ exports.handler = async (event) => {
   if (!oid) return j(400, { error: "bad" });
   let c; try { c = creds(); } catch (e) { return j(503, { error: "unconfigured" }); }
   try {
-    const { http, data } = await api("/v3/order/status", { body: { mid: c.mid, orderId: oid } }, c.key);
+    const { http, data } = await api("/v3/order/status", { mid: c.mid, orderId: oid }, c.key);
     const b = (data && data.body) || {};
     const ri = b.resultInfo || {};
     if (!ri.resultStatus) return j(502, { error: "lookup_failed", http });

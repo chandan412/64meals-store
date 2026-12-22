@@ -23,7 +23,7 @@ Branch `paytm-staging`. Nothing here is live: the store keeps its current order 
 | `PAYTM_MID` | merchant ID - test MID from the dashboard's API Keys page |
 | `PAYTM_MERCHANT_KEY` | merchant key - test key, 16 characters |
 | `PAYTM_WEBSITE` | `WEBSTAGING` for staging; the live website name once production keys are issued |
-| `PAYTM_ENV` | `staging` (default) or `production` - picks `securegw-stage.paytm.in` vs `securegw.paytm.in` |
+| `PAYTM_ENV` | `staging` (default) or `production` - picks `securestage.paytmpayments.com` vs `secure.paytmpayments.com` |
 | `PAYTM_ENABLED` | `1` to offer Paytm at checkout, anything else to keep it off |
 
 The key lives in the site environment only. It is never in `index.html`, never in this repo, and never returned by any function.
@@ -46,7 +46,8 @@ The key lives in the site environment only. It is never in `index.html`, never i
 
 ## Known gaps - read before go-live
 
-- The two API paths (`/theia/api/v1/initiateTransaction`, `/v3/order/status`) and the checkout script URL follow Paytm's documentation but have not been exercised against the live staging API from this repo. If step 3 fails with a 404, check those paths first; the host is one env var (`PAYTM_ENV`).
+- `initiateTransaction` is answered by Paytm staging with `resultCode 239 / "System Error"` for this MID (22 Dec 2026, test MID + `WEBSTAGING`, several payload shapes tried). The same credentials, host and signature envelope work on `/v3/order/status` (a fake order returns `334 Invalid Order Id` with a valid signed response), so the checksum, key, MID and host are correct; the refusal is on the payment-initiation side of the merchant account. Needs Paytm to confirm the test MID is enabled for payments before an end-to-end staging payment can be run.
+- Live-verified contract (22 Dec 2026): host `https://securestage.paytmpayments.com`, envelope `{"body": {...}, "head": {"signature": <checksum of the body JSON string>}}`. The older `securegw-stage.paytm.in` host and the bare `signature` header are rejected by the current gateway.
 - No order is stored server-side, so the webhook verifies the signature and returns 200 without crediting anything. Today the order exists in the customer's browser and in Formspree. When the store gets a server-side order record, the credit belongs in `paytm-webhook.js`.
 - The webhook URL is not registered in the Paytm dashboard. Registering it is a dashboard change and needs the owner's approval; the endpoint is safe to register because it verifies signatures.
 - Refunds are not implemented for any gateway in this repo; Paytm refunds would be a new function.

@@ -16,7 +16,6 @@ exports.handler = async (event) => {
   const phone = String(cu.phone || "").replace(/\D/g, "").slice(-10);
   const email = /^\S+@\S+\.\S+$/.test(String(cu.email || "")) ? String(cu.email).slice(0, 80) : "orders@64meals.co";
   const body = {
-    body: {
       requestType: "Payment",
       mid: c.mid,
       websiteName: c.website,
@@ -24,7 +23,6 @@ exports.handler = async (event) => {
       callbackUrl: SITE + "/.netlify/functions/paytm-callback?oid=" + encodeURIComponent(oid),
       txnAmount: { value: total.toFixed(2), currency: "INR" },
       userInfo: { custId: oid, mobile: phone, email }
-    }
   };
   try {
     const { http, data } = await api("/theia/api/v1/initiateTransaction?mid=" + encodeURIComponent(c.mid) + "&orderId=" + encodeURIComponent(oid), body, c.key);
