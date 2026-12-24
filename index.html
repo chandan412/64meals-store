@@ -60,7 +60,7 @@ input:focus,textarea:focus{outline:0;border-color:var(--g)}
 <script>
 const CONFIG={MIN_ORDER:299,SHIP:60,FREE_SHIP_ABOVE:999,COD_FEE:30,
  ORDER_ENDPOINT:"https://formspree.io/f/xojkvydz",
- ORDER_FN:"/.netlify/functions/rzp-order",VERIFY_FN:"/.netlify/functions/rzp-verify",PL_ORDER_FN:"/.netlify/functions/pl-order",PL_VERIFY_FN:"/.netlify/functions/pl-verify",PAYU_ORDER_FN:"/.netlify/functions/payu-order",PAYU_VERIFY_FN:"/.netlify/functions/payu-verify"};
+ ORDER_FN:"/.netlify/functions/rzp-order",VERIFY_FN:"/.netlify/functions/rzp-verify",PL_ORDER_FN:"/.netlify/functions/pl-order",PL_VERIFY_FN:"/.netlify/functions/pl-verify",PAYU_ORDER_FN:"/.netlify/functions/payu-order",PAYU_VERIFY_FN:"/.netlify/functions/payu-verify",PAYTM_ORDER_FN:"/.netlify/functions/paytm-order",PAYTM_STATUS_FN:"/.netlify/functions/paytm-status"};
 const IMG={"bhujia":"/img/bhujia.jpg","petha":"/img/petha.jpg","chips":"/img/chips.jpg","kesar":"/img/kesar.jpg","rasgulla":"/img/rasgulla.jpg","khakhra":"/img/khakhra.jpg","masala":"/img/masala.jpg","coffee":"/img/coffee.jpg","mysore":"/img/mysore.jpg","poda":"/img/poda.jpg","tea":"/img/tea.jpg","khaja":"/img/khaja.jpg","gajak":"/img/gajak.jpg","peanuts":"/img/peanuts.jpg","namkeen":"/img/namkeen.jpg"};
 const DESC={"Bikaneri Bhujia": "Enjoy the crisp, savoury bite of Bikaneri Bhujia, the GI-tagged namkeen from Bikaner in Rajasthan. Fine spiced strands give a light crunch with a warm chilli finish. Ideal with tea, with meals, or as an anytime snack. Pack size 250g.", "Agra Petha": "Agra Petha is the soft, translucent sweet that Agra is known for, made in the traditional ash-gourd style. Each piece is gently sweet and syrupy with a soft bite. A classic for festivals, gifting and serving after a meal. Pack size 500g.", "Banana Chips": "Banana Chips from Kerala are sliced from Nenthran bananas and fried in coconut oil for a crisp, savoury crunch. Thin, golden and lightly salted, they carry the coconut aroma of the coast. Good with tea or as a crunchy side with rice and curry. Pack size 250g.", "Kashmiri Kesar": "Kashmiri Kesar is Mongra-grade saffron from the Kashmir valley, known for deep crimson strands and a strong sweet aroma. A small pinch colours and flavours milk, kheer, biryani and desserts. Supplied in a 1g pack.", "Rasgulla Tin": "Rasgulla Tin carries Banglar Rasogolla, the GI-tagged Bengali rasgulla: soft chhena balls simmered in clear sugar syrup. Light, spongy and juicy, they are ready to serve straight from the tin. Six pieces per tin.", "Khakhra Mix": "Khakhra Mix brings five flavours of Gujarati khakhra, the thin roasted wheat crisp. Each one is dry-roasted for a light crunchy bite that keeps well. Good with tea, curd or chutney. Pack size 300g.", "Kolhapuri Masala": "Kolhapuri Masala is the fiery chilli-forward spice blend from Kolhapur in Maharashtra. A little goes a long way: it adds heat and deep colour to curries, vegetables and gravies. Pack size 200g.", "Kumbakonam Filter Coffee": "Kumbakonam Filter Coffee is a freshly ground South Indian filter coffee blend, roasted and ground for the traditional brass-filter brew. It gives a strong, aromatic cup that takes milk well. Pack size 500g.", "Mysore Pak": "Mysore Pak is the classic Karnataka ghee sweet: gram flour cooked in ghee and sugar until it turns rich, porous and melts in the mouth. Serve in small pieces with tea or at festivals. Pack size 500g.", "Chhena Poda Mix": "Chhena Poda Mix is for making Odisha's baked chhena dessert at home, a caramelised dense sweet with a light smoky note. Mix, bake and slice; serve warm or at room temperature. Pack size 300g.", "Assam Tea": "Assam Tea is a strong, malty orthodox CTC from the Assam valley, made for a brisk full-bodied cup. It takes milk and sugar well and works for kadak chai or a morning brew. Pack size 250g.", "Khaja Mini Pack": "Khaja is the crisp layered sweet from Bihar, made of thin fried sheets soaked in sugar syrup. Light, crunchy and not overly sweet, it is a traditional tea-time and festival sweet. Mini 60g pack.", "Indori Mini Namkeen": "Indori Mini Namkeen is a sev-based snack mix from Indore, the city known for its namkeen. Crisp sev with a tangy spiced finish makes it an easy companion to tea or poha. Mini 70g pack.", "Rewari Gajak Pack": "Rewari Gajak is the traditional Haryana sweet made from til (sesame) and jaggery. Crisp, nutty and naturally sweet, it is a winter favourite and a light festive treat. 50g pack.", "Guntur Chilli Peanuts": "Enjoy the spicy and crunchy taste of Guntur Chilli Peanuts, made with quality peanuts coated in a flavourful blend of authentic Guntur red chilli and selected spices. These delicious crunchy snacks offer a perfect balance of heat, taste, and crispiness. Ideal for tea-time snacking, parties, and everyday munching."};
 const P=[
@@ -126,6 +126,7 @@ async function submitOrder(e){e.preventDefault();const f=e.target;const v=n=>f[n
  const order={order_id:oid,payment:pay,payment_status:"pending",total:rs(total),subtotal:rs(t.sub),shipping:rs(t.ship),cod_fee:rs(fee),items:items().map(i=>i.qty+" x "+i.name+" @ "+rs(i.price)).join("; "),name:v("name"),phone:v("phone"),email:v("email"),address:v("address"),pincode:v("pincode"),state:v("state")};
  try{
   if(pay=="online"){
+   if(PAYTM_ON){if(await paytmPay(order,oid,total))return}
    let pu=null;try{const r=await fetch(CONFIG.PAYU_ORDER_FN,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({items:items(),receipt:oid,customer:{name:v("name"),phone:v("phone"),email:v("email")}})});if(r.ok)pu=await r.json()}catch(_){}
    if(pu&&pu.action&&pu.fields){try{localStorage.setItem("64pending",JSON.stringify({order,oid,payu:pu.txnid,total,ts:Date.now()}))}catch(_){}const fm=document.createElement("form");fm.method="POST";fm.action=pu.action;Object.keys(pu.fields).forEach(k=>{const i=document.createElement("input");i.type="hidden";i.name=k;i.value=pu.fields[k];fm.appendChild(i)});document.body.appendChild(fm);fm.submit();return}
    let pl=null;try{const r=await fetch(CONFIG.PL_ORDER_FN,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({items:items(),receipt:oid,customer:{name:v("name"),phone:v("phone"),email:v("email"),address:v("address"),pincode:v("pincode"),state:v("state")}})});if(r.ok)pl=await r.json()}catch(_){}
@@ -145,6 +146,29 @@ document.addEventListener("click",e=>{const t=e.target;
  if(t.id=="openCart"){renderCart();$("#ovCart").classList.add("show")}
  if(t.id=="toCo"){$("#ovCart").classList.remove("show");renderCo();$("#ovCo").classList.add("show")}
  if(t.hasAttribute&&t.hasAttribute("data-close")||t.classList.contains("ov"))document.querySelectorAll(".ov").forEach(o=>o.classList.remove("show"))});
+let PAYTM_ON=false;
+fetch("/.netlify/functions/paytm-flag").then(r=>r.json()).then(d=>{PAYTM_ON=!!d.enabled}).catch(()=>{});
+async function paytmPay(order,oid,total){
+ let po=null;try{const r=await fetch(CONFIG.PAYTM_ORDER_FN,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({items:items(),receipt:oid,customer:{name:v("name"),phone:v("phone"),email:v("email")}})});if(r.ok)po=await r.json()}catch(_){}
+ if(!po||!po.txnToken)return false;
+ try{localStorage.setItem("64pending",JSON.stringify({order,oid,paytm:po.orderId,total,ts:Date.now()}))}catch(_){}
+ await new Promise((res,rej)=>{
+  const sc=document.createElement("script");sc.src=po.script;
+  sc.onload=()=>{try{
+   Paytm.CheckoutJS.init({root:"",flow:"DEFAULT",data:{orderId:po.orderId,token:po.txnToken,tokenType:"TXN_TOKEN"},
+    handler:{notifyMerchant:()=>{},transactionStatus:d=>{const st=String((d&&d.STATUS)||"").toUpperCase();if(st==="TXN_SUCCESS")res();else rej(new Error("Payment cancelled. You can try again or choose Cash on Delivery."))}}})
+   .then(()=>Paytm.CheckoutJS.invoke()).catch(()=>rej(new Error(FRIENDLY)));
+  }catch(_){rej(new Error(FRIENDLY))}};
+  sc.onerror=()=>rej(new Error(FRIENDLY));document.head.appendChild(sc);
+ });
+ let vr=null;try{vr=await fetch(CONFIG.PAYTM_STATUS_FN+"?orderId="+encodeURIComponent(po.orderId)).then(r=>r.json())}catch(_){}
+ if(!vr||vr.status!=="TXN_SUCCESS"||vr.amount!=total*100)throw new Error("We could not confirm your payment. If money was deducted, WhatsApp us your order ID "+oid+".");
+ order.payment_status="paid";order.paytm_order_id=po.orderId;order.paytm_txn_id=vr.txnId||"";order.paid_amount_verified=rs((vr.amount||0)/100);
+ try{await fetch(CONFIG.ORDER_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(order)})}catch(_){}
+ localStorage.removeItem("64pending");cart={};save();renderGrid();
+ renderCo();$("#coBody").innerHTML=`<div class="ok"><h2>Order placed</h2><p style="color:#ccc;line-height:1.7">Thank you, ${order.name}.<br>Order ID <b style="color:#D4920A">${oid}</b><br>Total ${order.total} (paid online).<br>We will confirm on WhatsApp at ${order.phone}.</p><button class="big" data-close>Continue shopping</button></div>`;$("#ovCo").classList.add("show");
+ return true;
+}
 async function payuReturn(){const q=new URLSearchParams(location.search);const st=q.get("payu");if(!st)return;history.replaceState(null,"",location.pathname);
  let p=null;try{p=JSON.parse(localStorage.getItem("64pending")||"null")}catch(_){}
  const show=h=>{renderCo();$("#coBody").innerHTML=h;$("#ovCo").classList.add("show")};
@@ -169,5 +193,16 @@ async function plReturn(){const q=new URLSearchParams(location.search);const st=
  try{await fetch(CONFIG.ORDER_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(order)})}catch(_){}
  localStorage.removeItem("64pending");cart={};save();renderGrid();
  show(`<div class="ok"><h2>Order placed</h2><p style="color:#ccc;line-height:1.7">Thank you, ${order.name}.<br>Order ID <b style="color:#D4920A">${p.oid}</b><br>Total ${order.total} (paid online).<br>We will confirm on WhatsApp at ${order.phone}.</p><button class="big" data-close>Continue shopping</button></div>`)}
-save();renderChips();renderGrid();plReturn();payuReturn();
+async function paytmReturn(){const q=new URLSearchParams(location.search);const st=q.get("paytm");if(!st)return;history.replaceState(null,"",location.pathname);
+ let p=null;try{p=JSON.parse(localStorage.getItem("64pending")||"null")}catch(_){}
+ const show=h=>{renderCo();$("#coBody").innerHTML=h;$("#ovCo").classList.add("show")};
+ const fail=m=>show(`<div class="ok"><h2>Payment not completed</h2><p style="color:#ccc;line-height:1.7">${m}</p><button class="big" data-close>Back to store</button></div>`);
+ if(!p||!p.paytm)return fail("We could not find your pending order. If money was deducted, WhatsApp us.");
+ let vr;try{const r=await fetch(CONFIG.PAYTM_STATUS_FN+"?orderId="+encodeURIComponent(p.paytm));vr=await r.json();if(!r.ok)throw 0}catch(_){return fail("We could not confirm your payment yet. If money was deducted, WhatsApp us your order ID "+p.oid+".")}
+ if(vr.status!=="TXN_SUCCESS"||vr.orderId!=p.oid||vr.amount!=p.total*100)return fail("Your payment is not confirmed (status: "+(vr.status||"unknown")+"). If money was deducted, WhatsApp us your order ID "+p.oid+".");
+ const order=p.order;order.payment_status="paid";order.paytm_order_id=p.paytm;order.paytm_txn_id=vr.txnId||"";order.paid_amount_verified=rs((vr.amount||0)/100);
+ try{await fetch(CONFIG.ORDER_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(order)})}catch(_){}
+ localStorage.removeItem("64pending");cart={};save();renderGrid();
+ show(`<div class="ok"><h2>Order placed</h2><p style="color:#ccc;line-height:1.7">Thank you, ${order.name}.<br>Order ID <b style="color:#D4920A">${p.oid}</b><br>Total ${order.total} (paid online).<br>We will confirm on WhatsApp at ${order.phone}.</p><button class="big" data-close>Continue shopping</button></div>`)}
+save();renderChips();renderGrid();plReturn();payuReturn();paytmReturn();
 </script></body></html>
